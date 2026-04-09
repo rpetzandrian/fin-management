@@ -1,7 +1,6 @@
 """Welcome / Home page for the Streamlit frontend."""
 
 import streamlit as st
-import requests
 
 from app.config import settings
 
@@ -10,12 +9,6 @@ def render_home_page():
     """Render the welcome/landing page."""
 
     # --- Header ---
-    st.set_page_config(
-        page_title=f"{settings.app_name} — Dashboard",
-        page_icon="🚗",
-        layout="wide",
-    )
-
     st.title("🚗 Sistem Manajemen Keuangan Rental Mobil")
     st.caption(f"v{settings.app_version} | {settings.app_env}")
 
@@ -25,22 +18,22 @@ def render_home_page():
     st.subheader("📡 Status Sistem")
 
     try:
-        response = requests.get(f"{settings.api_base_url}/api/v1/health", timeout=5)
-        if response.status_code == 200:
-            data = response.json()
-            col1, col2, col3 = st.columns(3)
-            with col1:
-                st.metric("Status", "✅ Healthy")
-            with col2:
-                st.metric("API Version", data.get("version", "N/A"))
-            with col3:
-                st.metric("Environment", data.get("environment", "N/A"))
-        else:
-            st.error(f"⚠️ API returned status code: {response.status_code}")
-    except requests.ConnectionError:
-        st.warning("🔌 API belum berjalan. Jalankan backend terlebih dahulu.")
+        from app.infrastructure.database.session import engine
+
+        # Test database connection directly (no API call)
+        with engine.connect() as conn:
+            conn.execute(__import__("sqlalchemy").text("SELECT 1"))
+
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric("Status", "✅ Healthy")
+        with col2:
+            st.metric("Version", settings.app_version)
+        with col3:
+            st.metric("Environment", settings.app_env)
     except Exception as e:
-        st.error(f"❌ Error: {e}")
+        st.error(f"❌ Database tidak tersambung: {e}")
+        st.info("Pastikan PostgreSQL sudah berjalan dan konfigurasi DATABASE_URL di `.env` sudah benar.")
 
     st.markdown("---")
 

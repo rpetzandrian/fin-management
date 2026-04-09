@@ -1,6 +1,6 @@
 # 🚗 Sistem Manajemen Keuangan Rental Mobil
 
-> Car Rental Financial Management System — Built with FastAPI + Streamlit + PostgreSQL
+> Car Rental Financial Management System — Built with Streamlit + PostgreSQL (Monolith)
 
 ## 📋 Overview
 
@@ -14,19 +14,15 @@ Aplikasi pengelolaan keuangan untuk usaha rental mobil yang mencakup:
 
 ## 🏗️ Architecture
 
-Project ini menggunakan **Hexagonal Architecture (Clean Architecture)** dengan **Factory Pattern**:
+Project ini menggunakan **Hexagonal Architecture (Clean Architecture)** dalam arsitektur **Monolith**:
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│                    ADAPTERS (Driving)                 │
-│  ┌─────────────────┐    ┌──────────────────────────┐ │
-│  │   FastAPI API    │    │   Streamlit Web (Views)  │ │
-│  │   /api/v1/*      │    │   Dashboard, Forms, etc  │ │
-│  └────────┬─────────┘    └────────────┬─────────────┘ │
-│           │                           │               │
-│  ┌────────▼───────────────────────────▼─────────────┐ │
+│                  STREAMLIT UI (Views)                 │
+│            Dashboard, Forms, Charts, Pages            │
+│  ┌──────────────────────────────────────────────────┐ │
 │  │              APPLICATION LAYER                    │ │
-│  │         DTOs, Services, Use Cases                 │ │
+│  │         DTOs, Services (Auth, etc)                │ │
 │  └────────────────────┬─────────────────────────────┘ │
 │                       │                               │
 │  ┌────────────────────▼─────────────────────────────┐ │
@@ -35,12 +31,15 @@ Project ini menggunakan **Hexagonal Architecture (Clean Architecture)** dengan *
 │  └────────────────────┬─────────────────────────────┘ │
 │                       │                               │
 │  ┌────────────────────▼─────────────────────────────┐ │
-│  │           INFRASTRUCTURE (Driven Adapters)        │ │
+│  │           INFRASTRUCTURE (Adapters)               │ │
 │  │    SQLAlchemy Models, Repository Implementations  │ │
-│  │              PostgreSQL, External APIs             │ │
+│  │                   PostgreSQL                       │ │
 │  └──────────────────────────────────────────────────┘ │
 └──────────────────────────────────────────────────────┘
 ```
+
+> **Monolith**: Streamlit langsung memanggil Application Layer → Domain → Infrastructure.
+> Satu proses, satu entry point, tidak ada HTTP antara frontend dan backend.
 
 ## 📁 Project Structure
 
@@ -48,17 +47,15 @@ Project ini menggunakan **Hexagonal Architecture (Clean Architecture)** dengan *
 fin-management/
 ├── pyproject.toml              # Dependencies & project config
 ├── .env.example                # Environment variables template
-├── docker-compose.yml          # Docker orchestration
-├── Dockerfile.api              # FastAPI container
-├── Dockerfile.web              # Streamlit container
+├── docker-compose.yml          # Docker orchestration (app + db)
+├── Dockerfile                  # Application container
 ├── alembic.ini                 # Database migrations config
 ├── alembic/
-│   ├── env.py                  # Async migration environment
+│   ├── env.py                  # Migration environment
 │   └── versions/               # Migration scripts
 │
 └── src/app/
-    ├── main.py                 # FastAPI entry point
-    ├── streamlit_app.py        # Streamlit entry point
+    ├── streamlit_app.py        # 🚀 Entry point
     ├── config.py               # Settings (pydantic-settings)
     │
     ├── domain/                 # 🟢 Core business logic (no deps)
@@ -67,17 +64,17 @@ fin-management/
     │
     ├── application/            # 🔵 Use cases & orchestration
     │   ├── dtos/               # Request/Response schemas
-    │   └── services/           # Business logic services
+    │   └── services/           # Business logic services (Auth)
     │
-    ├── infrastructure/         # 🟠 External adapters (DB, APIs)
+    ├── infrastructure/         # 🟠 Database adapters
     │   ├── database/           # SQLAlchemy engine & session
     │   ├── models/             # ORM table models
     │   └── repositories/       # Concrete repository implementations
     │
-    └── adapters/               # 🔴 Driving adapters (HTTP + UI)
-        ├── factory.py          # AppFactory (Factory Pattern)
-        ├── api/v1/             # FastAPI routes
-        └── web/                # Streamlit pages & components
+    └── adapters/
+        └── web/                # 🔴 Streamlit pages & components
+            ├── components/     # Reusable UI widgets
+            └── pages/          # Page-level views
 ```
 
 ## 🛠️ Tech Stack
@@ -85,12 +82,11 @@ fin-management/
 | Component     | Technology                       |
 |---------------|----------------------------------|
 | Language      | Python 3.13                      |
-| API Framework | FastAPI                          |
 | Frontend      | Streamlit                        |
 | Database      | PostgreSQL 16                    |
-| ORM           | SQLAlchemy 2.0 (async)           |
+| ORM           | SQLAlchemy 2.0 (sync)            |
 | Migrations    | Alembic                          |
-| Auth          | JWT (PyJWT) + bcrypt             |
+| Auth          | bcrypt + Streamlit session_state |
 | Config        | pydantic-settings                |
 | Package Mgr   | uv                               |
 | Container     | Docker + Docker Compose          |
@@ -136,17 +132,10 @@ uv run alembic upgrade head
 
 ### 4. Run the Application
 
-**API (FastAPI):**
-```bash
-uv run uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
-```
-→ API: http://localhost:8001
-→ Docs: http://localhost:8001/docs
-
-**Web (Streamlit):**
 ```bash
 uv run streamlit run src/app/streamlit_app.py
 ```
+→ App: http://localhost:8501
 
 ### 5. Run with Docker (Alternative)
 
@@ -160,9 +149,7 @@ docker compose up --build -d
 
 | Service    | URL                    |
 |------------|------------------------|
-| API        | http://localhost:8001   |
-| API Docs   | http://localhost:8001/docs |
-| Web UI     | http://localhost:8501   |
+| App        | http://localhost:8501   |
 | PostgreSQL | localhost:5432         |
 
 ## 🗃️ Database Migrations
@@ -183,15 +170,13 @@ uv run alembic history
 
 ## 🔑 Environment Variables
 
-| Variable                      | Description                    | Default                          |
-|-------------------------------|--------------------------------|----------------------------------|
-| `DATABASE_URL`                | PostgreSQL connection string   | `postgresql+asyncpg://...`       |
-| `SECRET_KEY`                  | JWT signing secret             | `change-me-...`                  |
-| `JWT_ALGORITHM`               | JWT algorithm                  | `HS256`                          |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Token expiration (minutes)     | `30`                             |
-| `API_BASE_URL`                | Backend URL for Streamlit      | `http://localhost:8001`          |
-| `APP_ENV`                     | Environment (dev/production)   | `development`                    |
-| `DEBUG`                       | Enable debug mode              | `true`                           |
+| Variable                  | Description                    | Default                              |
+|---------------------------|--------------------------------|--------------------------------------|
+| `DATABASE_URL`            | PostgreSQL connection string   | `postgresql+psycopg2://...`          |
+| `SECRET_KEY`              | App secret key                 | `change-me-...`                      |
+| `SESSION_TIMEOUT_MINUTES` | Session timeout (minutes)      | `30`                                 |
+| `APP_ENV`                 | Environment (dev/production)   | `development`                        |
+| `DEBUG`                   | Enable debug mode              | `true`                               |
 
 ## 📐 Conventions
 
@@ -214,4 +199,4 @@ main          ← production-ready code
 1. **Domain layer** has ZERO external dependencies — only pure Python
 2. **Application layer** may depend on Domain, never on Infrastructure
 3. **Infrastructure layer** implements Domain interfaces (Ports → Adapters)
-4. **Adapters layer** is the entry point — wires everything together via Factory
+4. **Web layer** (Streamlit) imports Application services directly — no HTTP

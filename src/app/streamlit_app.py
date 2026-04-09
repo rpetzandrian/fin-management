@@ -1,4 +1,12 @@
-"""Streamlit application entry point."""
+"""Streamlit application entry point — monolith mode."""
+
+import streamlit as st
+
+st.set_page_config(
+    page_title="Fin Management — Dashboard",
+    page_icon="🚗",
+    layout="wide",
+)
 
 from app.adapters.web.pages.home import render_home_page
 

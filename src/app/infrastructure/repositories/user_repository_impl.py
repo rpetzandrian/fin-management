@@ -1,32 +1,32 @@
-"""User repository implementation."""
+"""User repository implementation (sync)."""
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.infrastructure.models.user_model import UserModel
 from app.infrastructure.repositories.base_repository_impl import BaseRepositoryImpl
 
 
 class UserRepositoryImpl(BaseRepositoryImpl[UserModel]):
-    """Concrete implementation of UserRepository using SQLAlchemy."""
+    """Concrete implementation of UserRepository using sync SQLAlchemy."""
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: Session):
         super().__init__(session, UserModel)
 
-    async def get_by_username(self, username: str) -> UserModel | None:
+    def get_by_username(self, username: str) -> UserModel | None:
         """Find user by username (excludes soft-deleted)."""
         stmt = select(UserModel).where(
             UserModel.username == username,
             UserModel.deleted_at.is_(None),
         )
-        result = await self.session.execute(stmt)
+        result = self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def get_by_email(self, email: str) -> UserModel | None:
+    def get_by_email(self, email: str) -> UserModel | None:
         """Find user by email (excludes soft-deleted)."""
         stmt = select(UserModel).where(
             UserModel.email == email,
             UserModel.deleted_at.is_(None),
         )
-        result = await self.session.execute(stmt)
+        result = self.session.execute(stmt)
         return result.scalar_one_or_none()

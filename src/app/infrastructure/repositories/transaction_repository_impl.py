@@ -1,9 +1,9 @@
-"""Transaction repository implementation."""
+"""Transaction repository implementation (sync)."""
 
 from datetime import date
 
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 from app.domain.entities.transaction import CategoryEnum
 from app.infrastructure.models.transaction_model import TransactionModel
@@ -11,12 +11,12 @@ from app.infrastructure.repositories.base_repository_impl import BaseRepositoryI
 
 
 class TransactionRepositoryImpl(BaseRepositoryImpl[TransactionModel]):
-    """Concrete implementation of TransactionRepository using SQLAlchemy."""
+    """Concrete implementation of TransactionRepository using sync SQLAlchemy."""
 
-    def __init__(self, session: AsyncSession):
+    def __init__(self, session: Session):
         super().__init__(session, TransactionModel)
 
-    async def get_by_category(
+    def get_by_category(
         self,
         category: CategoryEnum,
         skip: int = 0,
@@ -32,10 +32,10 @@ class TransactionRepositoryImpl(BaseRepositoryImpl[TransactionModel]):
             .offset(skip)
             .limit(limit)
         )
-        result = await self.session.execute(stmt)
+        result = self.session.execute(stmt)
         return list(result.scalars().all())
 
-    async def get_by_date_range(
+    def get_by_date_range(
         self,
         start_date: date,
         end_date: date,
@@ -53,10 +53,10 @@ class TransactionRepositoryImpl(BaseRepositoryImpl[TransactionModel]):
             .offset(skip)
             .limit(limit)
         )
-        result = await self.session.execute(stmt)
+        result = self.session.execute(stmt)
         return list(result.scalars().all())
 
-    async def get_by_user_id(
+    def get_by_user_id(
         self,
         user_id: str,
         skip: int = 0,
@@ -72,5 +72,5 @@ class TransactionRepositoryImpl(BaseRepositoryImpl[TransactionModel]):
             .offset(skip)
             .limit(limit)
         )
-        result = await self.session.execute(stmt)
+        result = self.session.execute(stmt)
         return list(result.scalars().all())

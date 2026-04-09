@@ -1,48 +1,46 @@
 # ==============================================================================
-# Dockerfile.web — Streamlit Frontend
+# Dockerfile — Streamlit Monolith Application
 # ==============================================================================
 # Multi-stage build with uv for fast dependency installation
 # ==============================================================================
 
 FROM python:3.13-slim AS base
 
+# Install system deps for psycopg2
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libpq-dev gcc \
+    && rm -rf /var/lib/apt/lists/*
+
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
 
-# Set working directory
 WORKDIR /app
 
 # --- Stage 1: Install dependencies ---
 FROM base AS deps
 
-# Copy dependency files first (for Docker cache optimization)
 COPY pyproject.toml uv.lock* ./
-
-# Install dependencies (without dev deps)
 RUN uv sync --no-dev --frozen 2>/dev/null || uv sync --no-dev
 
 # --- Stage 2: Runtime ---
 FROM base AS runtime
 
-# Copy installed environment from deps stage
 COPY --from=deps /app/.venv /app/.venv
 
 # Copy application source
 COPY src/ ./src/
+COPY alembic/ ./alembic/
+COPY alembic.ini ./
 
-# Set Python path
 ENV PATH="/app/.venv/bin:$PATH"
 ENV PYTHONPATH="/app/src"
 ENV PYTHONUNBUFFERED=1
 
-# Expose Streamlit port
 EXPOSE 8501
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')" || exit 1
 
-# Start Streamlit
 CMD ["streamlit", "run", "src/app/streamlit_app.py", \
      "--server.address", "0.0.0.0", \
      "--server.port", "8501", \

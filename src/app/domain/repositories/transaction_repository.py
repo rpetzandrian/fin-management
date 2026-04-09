@@ -8,14 +8,10 @@ from app.domain.repositories.base import BaseRepository
 
 
 class TransactionRepository(BaseRepository[Transaction]):
-    """
-    Transaction-specific repository port.
-
-    Extends BaseRepository with financial query methods.
-    """
+    """Transaction-specific repository port."""
 
     @abstractmethod
-    async def get_by_category(
+    def get_by_category(
         self,
         category: CategoryEnum,
         skip: int = 0,
@@ -25,7 +21,7 @@ class TransactionRepository(BaseRepository[Transaction]):
         ...
 
     @abstractmethod
-    async def get_by_date_range(
+    def get_by_date_range(
         self,
         start_date: date,
         end_date: date,
@@ -36,7 +32,7 @@ class TransactionRepository(BaseRepository[Transaction]):
         ...
 
     @abstractmethod
-    async def get_by_user_id(
+    def get_by_user_id(
         self,
         user_id: str,
         skip: int = 0,

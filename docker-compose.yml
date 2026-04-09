@@ -1,5 +1,5 @@
 # ==============================================================================
-# Docker Compose — Orchestrates API, Web, and Database
+# Docker Compose — Monolith (Streamlit + PostgreSQL)
 # ==============================================================================
 
 services:
@@ -22,38 +22,22 @@ services:
       timeout: 5s
       retries: 5
 
-  # --- FastAPI Backend ---
-  api:
+  # --- Streamlit Application (Monolith) ---
+  app:
     build:
       context: .
-      dockerfile: Dockerfile.api
-    container_name: fin-management-api
-    restart: unless-stopped
-    ports:
-      - "8000:8000"
-    env_file:
-      - .env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-fin_management}
-    depends_on:
-      db:
-        condition: service_healthy
-
-  # --- Streamlit Frontend ---
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile.web
-    container_name: fin-management-web
+      dockerfile: Dockerfile
+    container_name: fin-management-app
     restart: unless-stopped
     ports:
       - "8501:8501"
     env_file:
       - .env
     environment:
-      API_BASE_URL: http://api:8000
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-fin_management}
     depends_on:
-      - api
+      db:
+        condition: service_healthy
 
 volumes:
   pgdata:

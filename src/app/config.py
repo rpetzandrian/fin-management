@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=False,
-        extra="ignore",  # Silently ignore env vars not declared as fields (e.g. POSTGRES_* used by Docker)
+        extra="ignore",
     )
 
     # --- App ---
@@ -24,21 +24,17 @@ class Settings(BaseSettings):
     app_env: str = "development"
     debug: bool = True
 
-    # --- Database ---
-    database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/fin_management"
+    # --- Database (sync) ---
+    database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5432/fin_management"
 
-    # --- JWT Auth ---
+    # --- Auth ---
     secret_key: str = "change-me-to-a-random-secret-key"
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
-
-    # --- Frontend ---
-    api_base_url: str = "http://localhost:8000"
+    session_timeout_minutes: int = 30
 
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
 
 
-# Singleton settings instance — import this everywhere
+# Singleton settings instance
 settings = Settings()
