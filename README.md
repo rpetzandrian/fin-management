@@ -215,18 +215,3 @@ main          ← production-ready code
 2. **Application layer** may depend on Domain, never on Infrastructure
 3. **Infrastructure layer** implements Domain interfaces (Ports → Adapters)
 4. **Adapters layer** is the entry point — wires everything together via Factory
-
-## 👥 Team
-
-| Name                      | Role               |
-|---------------------------|---------------------|
-| Ana Zulfia                | Project Manager     |
-| Akbar Palekori            | Business Analyst    |
-| Rico Andrian Firmansyah   | System Analyst      |
-| M. Raditya Faturahman     | Back End            |
-| Hellmina Enjelina Fitri   | Back End            |
-| Dorkas Santania Oey       | Front End           |
-| Tri Nugraha Prawira       | Front End           |
-| Muhammad Rama Refiando    | Quality Assurance   |
-| Abdurrohman Robbany       | Technical Writer    |
-| Wahyu Pratama             |                     |
